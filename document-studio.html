@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>River — Document Studio</title>
+
+  <!-- ============================================================
+       RIVER — CORE STYLES
+  ============================================================ -->
+
+    <link rel="stylesheet" href="css/style.css" />
+
+    <link
+    rel="stylesheet"
+    href="css/components/header-NavigationBarMenuAndHeaderLogo/header-NavigationBarMenuAndHeaderLogo.css"
+    />
+
+    <link rel="stylesheet" href="css/components/documents/documents.css">
+
+    <link
+    rel="stylesheet"
+    href="css/components/pageTransition/pageTransition.css"
+    />
+
+    <link
+    rel="stylesheet"
+    href="css/components/footer/footer.css"
+    />
+
+
+    <link
+    rel="stylesheet"
+    href="css/components/backToTop/backToTop.css"
+    />
+
+
+  <!-- ============================================================
+       FAVICON
+  ============================================================ -->
+
+  <link
+    rel="icon"
+    class="favicon"
+    type="image"
+    href="assets/Media/riverWebsiteLogos/r logo.png"
+  />
+
+</head>
+<body data-type="invoice">
+
+    <!-- ============================================================
+       PAGE TRANSITION
+    ============================================================ -->
+
+  <div id="pageTransition"></div>
+
+    <!-- ============================================================
+       HEADER
+    ============================================================ -->
+
+  <river-header></river-header>
+
+<header class="studio-header">
+  <div>
+    <span class="studio-eyebrow">RIVER DOCUMENT STUDIO</span>
+    <h1>Business Documents</h1>
+    <p>Create, preview and download the complete River document suite — from Discovery Brief through to Support Agreement. Every document is linked by client, project and reference IDs.</p>
+  </div>
+  <div class="studio-actions">
+    <select id="docTypeSelect" aria-label="Document type"></select>
+    <button class="studio-button" id="downloadHtmlBtn" type="button">Download HTML</button>
+    <button class="studio-button" id="downloadJsonBtn" type="button">Download JSON</button>
+    <button class="studio-button primary" id="printBtn" type="button">Print / PDF</button>
+  </div>
+</header>
+
+<main class="studio-workspace">
+  <section class="studio-editor" id="editor" aria-label="Editor"></section>
+  <section class="studio-preview" aria-label="Preview">
+    <div class="preview-label">
+      <span>LIVE PREVIEW</span>
+      <span id="previewType">—</span>
+    </div>
+    <div id="documentPreview"></div>
+  </section>
+</main>
+
+
+  <!-- ============================================================
+       FOOTER
+  ============================================================ -->
+
+  <river-footer></river-footer>
+
+
+  <!-- ============================================================
+       BACK TO TOP
+  ============================================================ -->
+
+  <river-backtotop></river-backtotop>
+
+
+    <!-- ============================================================
+       GSAP
+  ============================================================ -->
+
+  <script
+    src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"
+  ></script>
+
+  <script
+    src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollToPlugin.min.js"
+  ></script>
+
+  <script
+    src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/Draggable.min.js"
+  ></script>
+
+  <script
+    src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/InertiaPlugin.min.js"
+  ></script>
+
+  <!-- ============================================================
+       CORE
+  ============================================================ -->
+
+  <script src="/js/main.js"></script>
+
+  <!-- ============================================================
+       HEADER
+  ============================================================ -->
+
+  <script src="js/components/header/riverHeader.js"></script>
+
+
+    <!-- ============================================================
+       COMPONENTS
+  ============================================================ -->
+
+  <script src="js/components/footer/riverFooter.js"></script>
+
+  <script src="js/components/backToTop/riverBackToTop.js"></script>
+
+  <script src="js/components/header-logo/header-logo.js"></script>
+
+  <script src="js/components/pageTransition/pageTransition.js"></script>
+
+
+
+  <script src="js/components/documents/documents.js"></script>
+</body>
+</html>
