@@ -3,6 +3,8 @@
    js/documents.js
 ============================================================ */
 
+
+
 (() => {
     "use strict";
   
@@ -16,7 +18,7 @@
       tagline: "Software Engineering & Technology",
       address: "Nairobi, Kenya",
       email: "accounts@river.co.ke",
-      phone: "+254 700 000 000",
+      phone: "+254 708 790 116",
       website: "river.co.ke",
       taxNumber: "",
       footerNote: "Engineering technology for real-world problems."
@@ -292,6 +294,7 @@
             { key: "taxRate", label: "Tax %", type: "number", width: "0.6fr" }
           ], totals: "invoice" },
           { type: "text", number: "05", title: "Notes & Terms", fields: [
+            F.money("discount", "Discount", { editorOnly: true }),
             F.area("notes", "Notes", { wide: true }),
             F.area("terms", "Terms", { wide: true })
           ]},
@@ -333,6 +336,7 @@
             F.area("paymentInstructions", "Payment Instructions", { wide: true })
           ]},
           { type: "text", number: "06", title: "Notes & Terms", fields: [
+            F.money("discount", "Discount", { editorOnly: true }),
             F.area("notes", "Notes", { wide: true }),
             F.area("terms", "Terms & Conditions", { wide: true })
           ]}
@@ -601,20 +605,59 @@
       .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
       .replaceAll('"', "&quot;").replaceAll("'", "&#039;");
     const nl2br = (s) => esc(s).replace(/\n/g, "<br>");
-    const today = () => new Date().toISOString().slice(0, 10);
+
+    // 🟩 [UPGRADE] All business-calendar dates are derived from Nairobi/EAT.
+    // This prevents UTC/browser-local midnight boundaries from changing the
+    // document date, due date, or document-number year.
+    const eatDateParts = () => {
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: TIMEZONE,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      }).formatToParts(new Date());
+
+      return Object.fromEntries(
+        parts
+          .filter(({ type }) => type !== "literal")
+          .map(({ type, value }) => [type, value])
+      );
+    };
+
+    const today = () => {
+      const { year, month, day } = eatDateParts();
+      return `${year}-${month}-${day}`;
+    };
+
+    const eatYear = () => Number(eatDateParts().year);
+
+    // 🟩 [UPGRADE] Calendar arithmetic is performed from a YYYY-MM-DD value,
+    // not from the browser's local Date, so a Nairobi calendar day stays a
+    // Nairobi calendar day when adding a due-date interval.
+    const addDaysToDate = (dateString, days) => {
+      const match = String(dateString || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!match) return today();
+
+      const [, year, month, day] = match.map(Number);
+      const date = new Date(Date.UTC(year, month - 1, day));
+      date.setUTCDate(date.getUTCDate() + Number(days || 0));
+
+      return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
+    };
+
     const nowEAT = () => new Intl.DateTimeFormat("en-GB", {
       timeZone: TIMEZONE, year: "numeric", month: "short", day: "2-digit",
       hour: "2-digit", minute: "2-digit", hour12: false
     }).format(new Date()) + " " + TIMEZONE_LABEL.split("·")[0].trim();
-  
+
     const nextSeq = (code) => {
       const key = "river_seq_" + code;
       const n = Number(localStorage.getItem(key) || "0") + 1;
       localStorage.setItem(key, String(n));
-      const year = new Date().getFullYear();
+      const year = eatYear();
       return `${code}-${year}-${String(n).padStart(4, "0")}`;
     };
-  
+
     const money = (n, cur) => {
       const v = Number(n) || 0;
       return `${cur || "KES"} ${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -637,8 +680,7 @@
           else if (f.key === "status") fields[f.key] = doc.statuses?.[0] || "";
           else if (f.key === "date" || f.key === "issueDate") fields[f.key] = today();
           else if (f.key === "dueDate") {
-            const d = new Date(); d.setDate(d.getDate() + 14);
-            fields[f.key] = d.toISOString().slice(0, 10);
+            fields[f.key] = addDaysToDate(today(), 14);
           } else if (f.key === "currency") fields[f.key] = "KES";
           else if (f.key === "preparedBy") fields[f.key] = ISSUER.shortName;
           else if (f.key === "version") fields[f.key] = "v1.0";
@@ -1182,6 +1224,45 @@
     /* ----------------------------------------------------------
        DOWNLOAD FUNCTIONS
     ---------------------------------------------------------- */
+
+
+
+    // 🟩 [UPGRADE] Downloaded HTML uses the actual River PNG logo as its favicon.
+    // The PNG is converted to a self-contained data URI so the downloaded
+    // document remains portable and does not depend on a website path.
+    const FAVICON_ASSET_PATH = "assets/Media/riverWebsiteLogos/r logo.png";
+    let faviconDataUriPromise = null;
+
+    const getFaviconDataURI = () => {
+      if (faviconDataUriPromise) return faviconDataUriPromise;
+
+      faviconDataUriPromise = fetch(FAVICON_ASSET_PATH, { cache: "force-cache" })
+        .then(response => {
+          if (!response.ok) {
+            throw new Error(`Favicon request failed: ${response.status}`);
+          }
+          return response.blob();
+        })
+        .then(blob => new Promise((resolve, reject) => {
+          const reader = new FileReader();
+
+          reader.onload = () => {
+            const value = String(reader.result || "");
+            resolve(value.startsWith("data:image/png;base64,") ? value : "");
+          };
+
+          reader.onerror = () => {
+            reject(reader.error || new Error("Unable to read favicon asset."));
+          };
+
+          reader.readAsDataURL(blob);
+        }))
+        .catch(() => "");
+
+      return faviconDataUriPromise;
+    };
+
+
     const STANDALONE_CSS = `
       * { box-sizing: border-box; }
       html, body { margin: 0; padding: 0; background: #eef0f4; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #101010; }
@@ -1212,16 +1293,28 @@
       return css;
     }
   
-    function buildStandaloneHTML() {
+    function buildStandaloneHTML(faviconDataURI = "") {
       const doc = DOCS[currentType];
       const preview = $("documentPreview").innerHTML;
-      const title = `${doc.code} · ${doc.label}`;
+      const title = `River - ${doc.code} · ${doc.label}`;
+      const faviconLink = faviconDataURI
+        ? `<link rel="icon" type="image/png" href="${esc(faviconDataURI)}">`
+        : "";
+
       return `<!doctype html>
   <html lang="en">
   <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- 🟩 [UPGRADE] Actual River PNG favicon, embedded only when available -->
+  ${faviconLink}
+
+  <!-- 🟩 [UPGRADE] Browser/theme color for the standalone document -->
+  <meta name="theme-color" content="#0b0c12">
+
   <title>${esc(title)}</title>
+
   <style>${STANDALONE_CSS}</style>
   </head>
   <body>
@@ -1247,15 +1340,43 @@
       URL.revokeObjectURL(url);
     }
   
-    function downloadHTML() {
+
+    // 🟩 [UPGRADE] HTML export remains completely self-contained:
+    // document markup + extracted document CSS + embedded favicon.
+    // 🟩 [UPGRADE] River-branded download filename prefix.
+    // Keeps every exported document clearly identifiable as a River document.
+    const DOWNLOAD_PREFIX = "RIVER";
+
+    // 🟩 [UPGRADE] Build a consistent filename for all exported documents.
+    function buildDownloadFilename(id, extension) {
+      const safeId = String(id || "DOCUMENT")
+        .trim()
+        .replace(/[\\/:*?"<>|]+/g, "-");
+
+      return `${DOWNLOAD_PREFIX}_${safeId}.${extension}`;
+    }
+
+    // 🟩 [UPGRADE] HTML export remains completely self-contained:
+    // document markup + extracted document CSS + optional embedded PNG favicon.
+    // Favicon failure is non-fatal: the document still downloads normally.
+    async function downloadHTML() {
       const doc = DOCS[currentType];
       const id = state.fields.documentId || doc.code;
-      downloadBlob(`${id}.html`, buildStandaloneHTML(), "text/html");
+      const faviconDataURI = await getFaviconDataURI();
+
+
+      downloadBlob(
+        buildDownloadFilename(id, "html"),
+        buildStandaloneHTML(faviconDataURI),
+        "text/html"
+      );
     }
-  
+
+    // 🟩 [UPGRADE] JSON export uses the same River-branded filename convention.
     function downloadJSON() {
       const doc = DOCS[currentType];
       const id = state.fields.documentId || doc.code;
+
       const payload = {
         documentType: currentType,
         documentTypeLabel: doc.label,
@@ -1267,7 +1388,12 @@
         exportedAtUTC: new Date().toISOString(),
         exportedAtEAT: nowEAT()
       };
-      downloadBlob(`${id}.json`, JSON.stringify(payload, null, 2), "application/json");
+
+      downloadBlob(
+        buildDownloadFilename(id, "json"),
+        JSON.stringify(payload, null, 2),
+        "application/json"
+      );
     }
   
     /* ----------------------------------------------------------
